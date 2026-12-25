@@ -14,7 +14,7 @@ this script tests the powerpoint maximization system
 it will output the lineup with the highest powerpoints, writes to csv file
 """
 
-output_file = "lineup/max_powerpoint_lineup.csv"
+output_file = "archive/pp_max_tests/max_powerpoint_lineup.csv"
 season = '2025-2026'
 team = "Princeton"
 gender = "female"

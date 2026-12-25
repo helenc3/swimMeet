@@ -99,6 +99,9 @@ MR_RELAY_COUNT = 1 ## number of medley relay events
 
 BASE_TIMES_FILE = '/Users/HChen/workspace/swimMeet/src/common/basetimes.json'
 
+INDIV_SCORING = {1: 6, 2: 4, 3: 3, 4: 2, 5: 1, 6: 0}
+RELAY_SCORING = {1: 8, 2: 4, 3: 2, 4: 0, 5: 0, 6: 0}
+
 def parse_time_to_seconds(time_str):
     """
     Converts time string (e.g., "1:45.23" or "45.23") to total seconds for comparison

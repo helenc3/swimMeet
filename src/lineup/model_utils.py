@@ -6,6 +6,14 @@ from lineup.powerpoints.calculate import calculate_relay_powerpoint, calculate_p
 
 from ortools.sat.python import cp_model
 
+D_A = 20 ## hamming distance for a lineups
+SKELETON_EVENTS = (
+    set(range(INDIV_EVENT_COUNT))
+    | {FR2_START_IDX, FR4_START_IDX}
+    | set(range(MR_EVENT_START_IDX, MR_EVENT_START_IDX + MR_POSITION_COUNT))
+) ## core individual events and relay events
+D_B = 18 ## hamming distance for b/c swimmers/relays
+
 """
 this file contains the utils for the lineup model
 """
@@ -77,13 +85,17 @@ def add_constraints(model, lineup, swimmers, times):
 
     ## todo: 5a, 5b
     for swimmer in lineup:
-        fr_relay = []
+        fr_relay_4 = []
+        fr_relay_2 = []
         mr_relay = []
-        for event_idx in range(INDIV_EVENT_COUNT, MR_EVENT_START_IDX):
-            fr_relay.append(swimmer[event_idx])
+        for event_idx in range(FR4_START_IDX, MR_EVENT_START_IDX):
+            fr_relay_4.append(swimmer[event_idx])
+        for event_idx in range(INDIV_EVENT_COUNT, FR4_START_IDX):
+            fr_relay_2.append(swimmer[event_idx])
         for event_idx in range(MR_EVENT_START_IDX, TOTAL_EVENT_COUNT):
             mr_relay.append(swimmer[event_idx])
-        model.add(sum(fr_relay) <= 1)
+        model.add(sum(fr_relay_4) <= 1)
+        model.add(sum(fr_relay_2) <= 1)
         model.add(sum(mr_relay) <= 1)
 
 
@@ -152,20 +164,56 @@ def maximize_powerpoints(model, lineup, swimmers, times, gender):
     ## 200 FR powerpoints
     for i in range(RELAY_COUNT):
         e = FR2_START_IDX + i
-        x = sum(lineup[s][e] * pp[s][e] * (RELAY_COUNT - i) for s in range(len(swimmers)))
+        x = sum(lineup[s][e] * pp[s][e] * float((RELAY_COUNT - i)/3) for s in range(len(swimmers)))
         powerpoints += x
 
     ## 400 FR powerpoints
     for i in range(RELAY_COUNT):
         e = FR4_START_IDX + i
-        x = sum(lineup[s][e] * pp[s][e] * (RELAY_COUNT - i) for s in range(len(swimmers)))
+        x = sum(lineup[s][e] * pp[s][e] * float((RELAY_COUNT - i)/3) for s in range(len(swimmers)))
         powerpoints += x
 
     ## 200 MR powerpoints
     for i in range(RELAY_COUNT):
-        x = sum(lineup[s][e] * pp[s][e] * (RELAY_COUNT - i) for s in range(len(swimmers)) for e in range(MR_EVENT_START_IDX + i * MR_POSITION_COUNT, MR_EVENT_START_IDX + (i + 1) * MR_POSITION_COUNT))
+        x = sum(lineup[s][e] * pp[s][e] * float((RELAY_COUNT - i)/3) for s in range(len(swimmers)) for e in range(MR_EVENT_START_IDX + i * MR_POSITION_COUNT, MR_EVENT_START_IDX + (i + 1) * MR_POSITION_COUNT))
         powerpoints += x
 
     model.maximize(powerpoints)
 
+def ban_solution(model, lineup, solver):
+    # at least hamming threshold bool must flip vs this solution
+    # this is to ensure that the lineups arent all the same
+    """
+    args : 
+        model: cpmodel, the model to add constraints to.
+        lineup: list of lists, the lineup to ban.
+        solver: solver, the solver to use.
+    Returns:
+        void--- but adds the constraint to the model
+    """
+    skeleton_diffs = []
+    b_c_diffs = []
+    for s in range(len(lineup)):
+        for e in range(len(lineup[s])):
+            if e in SKELETON_EVENTS:
+                if solver.Value(lineup[s][e]) == 1:
+                    skeleton_diffs.append(1 - lineup[s][e])
+                else:
+                    skeleton_diffs.append(lineup[s][e])
+            else:
+                if solver.Value(lineup[s][e]) == 1:
+                    b_c_diffs.append(1 - lineup[s][e])
+                else:
+                    b_c_diffs.append(lineup[s][e])
+    model.Add(sum(skeleton_diffs) >= D_A) ## ensure at least D_A differences so lineups arent all the same
+    model.Add(sum(b_c_diffs) >= D_B) ## ensure at least D_B differences so lineups arent all the same
 
+
+def score_meet(home_grid, home_times, opp_grid, opp_times):
+    """
+    times: n x 26 times[s][e] is the time of swimmer s in event e
+    grids: n x 26 grid[s][e] is 0/1 if swimmer s is in event e
+    returns: final score [opponent, home] where opponent, home --> floats
+    """
+
+    
