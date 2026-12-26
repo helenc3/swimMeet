@@ -209,11 +209,5 @@ def ban_solution(model, lineup, solver):
     model.Add(sum(b_c_diffs) >= D_B) ## ensure at least D_B differences so lineups arent all the same
 
 
-def score_meet(home_grid, home_times, opp_grid, opp_times):
-    """
-    times: n x 26 times[s][e] is the time of swimmer s in event e
-    grids: n x 26 grid[s][e] is 0/1 if swimmer s is in event e
-    returns: final score [opponent, home] where opponent, home --> floats
-    """
 
-    
+

@@ -96,6 +96,7 @@ FR2_START_IDX = 8 ## index of first 200 free relay
 FR4_START_IDX = 11 ## index of first 400 free relay
 FR_RELAY_COUNT = 2 ## number of free relay events
 MR_RELAY_COUNT = 1 ## number of medley relay events
+TOTAL_RELAY_COUNT = FR_RELAY_COUNT + MR_RELAY_COUNT ## total number of relay events
 
 BASE_TIMES_FILE = '/Users/HChen/workspace/swimMeet/src/common/basetimes.json'
 
